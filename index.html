@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clock Timer</title>
+
+<style>
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* 背景 */
+body {
+  background: url("background.jpg") center / cover no-repeat fixed;
+  overflow: hidden;
+  font-family: Arial, sans-serif;
+}
+
+/* ハンバーガー */
+#menuBtn {
+  position: fixed;
+  top: 15px;
+  left: 15px;
+  font-size: 28px;
+  color: white;
+  cursor: pointer;
+  z-index: 100;
+}
+
+/* メニュー */
+#menu {
+  position: fixed;
+  top: 60px;
+  left: 15px;
+  background: rgba(0,0,0,0.6);
+  padding: 10px;
+  border-radius: 10px;
+  display: none;
+  z-index: 100;
+}
+
+#menu button {
+  width: 100%;
+  margin: 5px 0;
+}
+
+/* 表示レイヤー（重要） */
+#display {
+  position: fixed;
+  top: 50%;
+  left: 58%;
+  transform: translate(-50%, -50%);
+  color: white;
+  text-align: center;
+  z-index: 50;
+}
+
+/* 時計（透明） */
+#clock {
+  font-size: 42px;
+  margin-bottom: 8px;
+}
+
+/* タイマー（長方形・少し小さめ） */
+#timer {
+  font-size: 34px;
+  padding: 6px 18px;
+  border: 2px solid white;
+  border-radius: 6px;
+  margin-bottom: 10px;
+}
+
+/* ボタン */
+#controls button {
+  margin: 4px;
+  padding: 6px 14px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="menuBtn">☰</div>
+
+<div id="menu">
+  <button onclick="changeBg()">背景変更</button>
+  <button onclick="addTimer()">タイマー設定</button>
+</div>
+
+<div id="display">
+  <div id="clock">00:00:00</div>
+  <div id="timer">00:00</div>
+  <div id="controls">
+    <button onclick="startTimer()">開始</button>
+    <button onclick="resetTimer()">リセット</button>
+  </div>
+</div>
+
+<script>
+/* ===== 時計 ===== */
+function updateClock() {
+  const d = new Date();
+  document.getElementById("clock").textContent =
+    d.toLocaleTimeString("ja-JP", { hour12:false });
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+/* ===== メニュー ===== */
+const menuBtn = document.getElementById("menuBtn");
+const menu = document.getElementById("menu");
+menuBtn.onclick = () => {
+  menu.style.display = menu.style.display === "block" ? "none" : "block";
+};
+
+/* ===== 背景保存 ===== */
+const bg = localStorage.getItem("bg");
+if (bg) document.body.style.backgroundImage = `url(${bg})`;
+
+function changeBg() {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = "image/*";
+  input.onchange = e => {
+    const r = new FileReader();
+    r.onload = () => {
+      document.body.style.backgroundImage = `url(${r.result})`;
+      localStorage.setItem("bg", r.result);
+    };
+    r.readAsDataURL(e.target.files[0]);
+  };
+  input.click();
+}
+
+/* ===== タイマー ===== */
+let total = Number(localStorage.getItem("timer")) || 0;
+let now = total;
+let id = null;
+
+function render() {
+  const m = String(Math.floor(now/60)).padStart(2,"0");
+  const s = String(now%60).padStart(2,"0");
+  document.getElementById("timer").textContent = `${m}:${s}`;
+}
+render();
+
+function addTimer() {
+  const min = prompt("何分追加する？");
+  if (!min) return;
+  total += Number(min)*60;
+  now = total;
+  localStorage.setItem("timer", total);
+  render();
+}
+
+function startTimer() {
+  if (id || now <= 0) return;
+  id = setInterval(() => {
+    now--;
+    render();
+    if (now <= 0) {
+      clearInterval(id);
+      id = null;
+    }
+  }, 1000);
+}
+
+function resetTimer() {
+  clearInterval(id);
+  id = null;
+  total = 0;
+  now = 0;
+  localStorage.removeItem("timer");
+  render();
+}
+</script>
+
+</body>
+</html>
